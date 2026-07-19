@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carrera Telecom — Painel de Vendas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#F3F4F7;
+    --surface:#FFFFFF;
+    --ink:#14171C;
+    --ink-soft:#5C6472;
+    --line:#E4E6EB;
+    --navy:#0E1B2E;
+    --navy-soft:#1A2B45;
+    --red:#E11731;
+    --red-soft:#FDE7EA;
+    --teal:#0E7C86;
+    --teal-soft:#E4F3F4;
+    --amber:#C4780A;
+    --amber-soft:#FBF0DE;
+    --green:#127A57;
+    --green-soft:#E2F4EC;
+    --slate:#5B6472;
+    --slate-soft:#EEF0F3;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;}
+  .display{font-family:'Space Grotesk',sans-serif;}
+
+  /* ---- Top bar ---- */
+  header.topbar{
+    background:var(--navy);
+    background-image:linear-gradient(135deg, var(--navy) 0%, var(--navy-soft) 100%);
+    color:#fff;
+    padding:22px 32px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:14px;}
+  .brand .bars{display:flex;align-items:flex-end;gap:3px;height:26px;}
+  .brand .bars i{width:5px;display:block;background:var(--red);border-radius:2px;}
+  .brand .bars i:nth-child(1){height:8px;}
+  .brand .bars i:nth-child(2){height:14px;}
+  .brand .bars i:nth-child(3){height:20px;}
+  .brand .bars i:nth-child(4){height:26px;}
+  .brand h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:20px;
+    font-weight:700;
+    margin:0;
+    letter-spacing:0.2px;
+  }
+  .brand .tag{
+    font-size:11.5px;
+    color:#B9C2D2;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    margin-top:2px;
+  }
+  .period{
+    text-align:right;
+    font-size:12.5px;
+    color:#B9C2D2;
+  }
+  .period strong{
+    display:block;
+    color:#fff;
+    font-family:'Space Grotesk',sans-serif;
+    font-size:14px;
+    font-weight:600;
+  }
+
+  main{max-width:1280px;margin:0 auto;padding:28px 24px 60px;}
+
+  /* ---- KPI row ---- */
+  .kpi-row{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:14px;
+    margin-bottom:22px;
+  }
+  .kpi{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 18px 16px;
+    position:relative;
+    overflow:hidden;
+  }
+  .kpi .bars{position:absolute;top:16px;right:16px;display:flex;align-items:flex-end;gap:2.5px;height:18px;opacity:.9;}
+  .kpi .bars i{width:4px;border-radius:1.5px;display:block;}
+  .kpi .label{
+    font-size:11.5px;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    font-weight:600;
+    margin-bottom:8px;
+  }
+  .kpi .value{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:28px;
+    font-weight:700;
+    line-height:1.1;
+  }
+  .kpi .sub{font-size:12px;color:var(--ink-soft);margin-top:4px;}
+  .kpi.k-red .bars i{background:var(--red);}
+  .kpi.k-navy .bars i{background:var(--navy-soft);}
+  .kpi.k-teal .bars i{background:var(--teal);}
+  .kpi.k-green .bars i{background:var(--green);}
+  .kpi.k-amber .bars i{background:var(--amber);}
+
+  /* ---- Panels ---- */
+  .grid-2{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;margin-bottom:14px;}
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:20px 22px 18px;
+  }
+  .panel h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:15px;
+    font-weight:600;
+    margin:0 0 3px;
+  }
+  .panel .desc{font-size:12px;color:var(--ink-soft);margin-bottom:14px;}
+  .panel canvas{max-width:100%;}
+
+  .donut-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  .donut-card{text-align:center;}
+  .donut-card h3{
+    font-size:11.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    margin:0 0 6px;
+  }
+  .donut-wrap{position:relative;height:118px;}
+  .donut-center{
+    position:absolute;inset:0;
+    display:flex;align-items:center;justify-content:center;
+    flex-direction:column;
+  }
+  .donut-center .n{font-family:'IBM Plex Mono',monospace;font-size:17px;font-weight:600;}
+  .donut-center .p{font-size:10px;color:var(--ink-soft);}
+  .legend-mini{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:11px;text-align:left;}
+  .legend-mini span{display:inline-flex;align-items:center;gap:6px;color:var(--ink-soft);}
+  .legend-mini i{width:8px;height:8px;border-radius:2px;display:inline-block;}
+  .legend-mini b{color:var(--ink);font-family:'IBM Plex Mono',monospace;margin-left:auto;}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  table th{
+    text-align:left;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    color:var(--ink-soft);
+    border-bottom:1px solid var(--line);
+    padding:0 8px 8px;
+    font-weight:600;
+  }
+  table td{
+    padding:8px 8px;
+    border-bottom:1px solid var(--slate-soft);
+  }
+  table td.num{font-family:'IBM Plex Mono',monospace;text-align:right;}
+  table tr:last-child td{border-bottom:none;}
+
+  footer{
+    max-width:1280px;margin:0 auto;padding:0 24px 40px;
+    font-size:11.5px;color:var(--ink-soft);
+    display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;
+  }
+  footer .flag{color:var(--amber);}
+
+  @media (max-width:1000px){
+    .kpi-row{grid-template-columns:repeat(2,1fr);}
+    .grid-2{grid-template-columns:1fr;}
+    .donut-row{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="bars"><i></i><i></i><i></i><i></i></div>
+    <div>
+      <h1>Carrera Telecom</h1>
+      <div class="tag">Painel de Vendas · Revenda Claro</div>
+    </div>
+  </div>
+  <div class="period">
+    <strong id="genDate">Carregando…</strong>
+    <span id="updateInfo">Base: planilha de vendas (Google Sheets)</span>
+    <button id="refreshBtn" style="margin-left:10px;background:none;border:1px solid #3A4A63;color:#B9C2D2;border-radius:6px;padding:3px 9px;font-size:11px;cursor:pointer;">Atualizar</button>
+  </div>
+</header>
+
+<div id="stateBanner" style="display:none;max-width:1280px;margin:14px auto 0;padding:12px 18px;border-radius:10px;font-size:13px;"></div>
+
+
+<main>
+
+  <div class="kpi-row" id="kpiRow"></div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h2>Ranking de vendedores</h2>
+      <div class="desc">Top 15 por receita gerada (quantidade de vendas entre parênteses)</div>
+      <canvas id="chartVendedores" height="340"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Status das ativações</h2>
+      <div class="desc">Situação geral da carteira de vendas</div>
+      <div class="donut-row" id="donutRow"></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h2>Vendas por cidade</h2>
+      <div class="desc">Top 12 praças por volume de vendas</div>
+      <canvas id="chartCidades" height="300"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Planos mais vendidos</h2>
+      <div class="desc">Top 10 combinações de plano</div>
+      <table>
+        <thead><tr><th>Plano</th><th style="text-align:right">Vendas</th></tr></thead>
+        <tbody id="planoTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:14px;">
+    <h2>Vendas por dia</h2>
+    <div class="desc">Data identificada pelas linhas divisórias da planilha (cada bloco de fichas começa com uma linha só de data). "Mês passado" agrupa os registros anteriores ao primeiro divisor de julho.</div>
+    <canvas id="chartDia" height="110"></canvas>
+  </div>
+
+</main>
+
+<footer>
+  <span>Gerado a partir da planilha de vendas conectada via Google Drive.</span>
+  <span class="flag">⚠ 81 linhas de credenciais de login (e-mail/senha) misturadas na planilha foram excluídas da análise por segurança.</span>
+  <span>Datas obtidas pelas linhas divisórias de cada bloco de vendas.</span>
+</footer>
+
+<script>
+const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzjWzk3OBzQadgCHcg535qoE6EmATgOZAOY6JgMTw4sTYDvGhE_EajyRVRSbuaUztFJWg/exec";
+const REFRESH_MS = 5 * 60 * 1000; // atualiza sozinho a cada 5 minutos
+
+const fmtBRL = n => n.toLocaleString('pt-BR', {style:'currency', currency:'BRL', maximumFractionDigits:0});
+const fmtInt = n => n.toLocaleString('pt-BR');
+
+let charts = [];
+function destroyCharts(){ charts.forEach(c => c.destroy()); charts = []; document.getElementById('donutRow').innerHTML=''; }
+
+function showBanner(kind, msg){
+  const el = document.getElementById('stateBanner');
+  el.style.display = 'block';
+  if (kind === 'error'){
+    el.style.background = '#FDE7EA'; el.style.color = '#8A0E22'; el.style.border = '1px solid #F3B9C2';
+  } else {
+    el.style.background = '#E4F3F4'; el.style.color = '#0E5A61'; el.style.border = '1px solid #B9DEE0';
+  }
+  el.textContent = msg;
+}
+function hideBanner(){ document.getElementById('stateBanner').style.display = 'none'; }
+
+async function loadData(){
+  if (!WEBAPP_URL || WEBAPP_URL.indexOf('COLE_AQUI') !== -1){
+    showBanner('error', 'Configure a URL do Apps Script na constante WEBAPP_URL, no topo do <script>, para carregar dados ao vivo.');
+    return;
+  }
+  document.getElementById('genDate').textContent = 'Atualizando…';
+  try {
+    const res = await fetch(WEBAPP_URL, {cache:'no-store'});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    hideBanner();
+    renderDashboard(data);
+    const now = new Date();
+    document.getElementById('genDate').textContent = now.toLocaleDateString('pt-BR', {day:'2-digit', month:'long', year:'numeric'});
+    document.getElementById('updateInfo').textContent = 'Atualizado às ' + now.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  } catch (err) {
+    console.error(err);
+    document.getElementById('genDate').textContent = 'Falha ao atualizar';
+    showBanner('error', 'Não consegui buscar os dados agora (' + err.message + '). Confira se o Apps Script está publicado como "Qualquer pessoa" e tente Atualizar de novo.');
+  }
+}
+
+document.getElementById('refreshBtn').addEventListener('click', loadData);
+loadData();
+setInterval(loadData, REFRESH_MS);
+
+function renderDashboard(DATA){
+  destroyCharts();
+
+// ---------- KPI cards ----------
+const kpis = [
+  {label:'Total de vendas', value: fmtInt(DATA.total_vendas), sub: DATA.total_vendedores + ' vendedores ativos', cls:'k-red'},
+  {label:'Receita gerada', value: fmtBRL(DATA.receita_total), sub: 'soma dos planos vendidos', cls:'k-navy'},
+  {label:'Ticket médio', value: fmtBRL(DATA.ticket_medio), sub: 'por venda', cls:'k-teal'},
+  {label:'Ativações confirmadas', value: fmtInt(DATA.ativos), sub: Math.round(DATA.ativos/DATA.total_vendas*100) + '% da carteira', cls:'k-green'},
+  {label:'Pagamento pendente', value: fmtInt(DATA.pagamento_pendente), sub: 'aguardando confirmação', cls:'k-amber'},
+];
+document.getElementById('kpiRow').innerHTML = kpis.map(k => `
+  <div class="kpi ${k.cls}">
+    <div class="bars"><i style="height:5px"></i><i style="height:9px"></i><i style="height:13px"></i><i style="height:17px"></i></div>
+    <div class="label">${k.label}</div>
+    <div class="value mono">${k.value}</div>
+    <div class="sub">${k.sub}</div>
+  </div>
+`).join('');
+
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = '#5C6472';
+Chart.defaults.font.size = 11.5;
+
+// ---------- Vendedores (horizontal bar) ----------
+const vend = DATA.vendedores_top;
+charts.push(new Chart(document.getElementById('chartVendedores'), {
+  type: 'bar',
+  data: {
+    labels: vend.map(v => v.nome + '  (' + v.qtd + ')'),
+    datasets: [{
+      data: vend.map(v => v.receita),
+      backgroundColor: '#E11731',
+      borderRadius: 4,
+      barThickness: 14,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: {
+      legend: {display:false},
+      tooltip: {
+        callbacks: {
+          label: ctx => fmtBRL(ctx.parsed.x)
+        }
+      }
+    },
+    scales: {
+      x: {grid:{color:'#EEF0F3'}, ticks:{callback:v=>'R$ '+ (v/1000).toFixed(0)+'k'}},
+      y: {grid:{display:false}, ticks:{font:{family:"'IBM Plex Mono', monospace", size:10.5}}}
+    }
+  }
+}));
+
+// ---------- Cidades (bar) ----------
+const cid = DATA.cidades_top;
+charts.push(new Chart(document.getElementById('chartCidades'), {
+  type: 'bar',
+  data: {
+    labels: cid.map(c => c.nome),
+    datasets: [{
+      data: cid.map(c => c.qtd),
+      backgroundColor: '#0E7C86',
+      borderRadius: 4,
+      barThickness: 20,
+    }]
+  },
+  options: {
+    plugins: {
+      legend:{display:false},
+      tooltip:{callbacks:{label: ctx => ctx.parsed.y + ' vendas · ' + fmtBRL(cid[ctx.dataIndex].receita)}}
+    },
+    scales: {
+      x:{grid:{display:false}, ticks:{maxRotation:55, minRotation:55, font:{size:10.5}}},
+      y:{grid:{color:'#EEF0F3'}, ticks:{precision:0}}
+    }
+  }
+}));
+
+// ---------- Planos table ----------
+document.getElementById('planoTable').innerHTML = DATA.planos_top.map(p => `
+  <tr><td>${p.plano.trim()}</td><td class="num">${p.qtd}</td></tr>
+`).join('');
+
+// ---------- Donuts: status, pagamento, confirmacao ----------
+function makeDonut(containerId, title, items, palette){
+  const total = items.reduce((s,i) => s+i.qtd, 0);
+  const wrap = document.createElement('div');
+  wrap.className = 'donut-card';
+  wrap.innerHTML = `
+    <h3>${title}</h3>
+    <div class="donut-wrap"><canvas id="${containerId}"></canvas>
+      <div class="donut-center"><div class="n mono">${total}</div><div class="p">total</div></div>
+    </div>
+    <div class="legend-mini">
+      ${items.map((it,i) => `<span><i style="background:${palette[i%palette.length]}"></i>${it.status}<b>${it.qtd}</b></span>`).join('')}
+    </div>
+  `;
+  document.getElementById('donutRow').appendChild(wrap);
+  charts.push(new Chart(wrap.querySelector('canvas'), {
+    type: 'doughnut',
+    data: {
+      labels: items.map(i=>i.status),
+      datasets: [{ data: items.map(i=>i.qtd), backgroundColor: palette, borderWidth: 2, borderColor:'#fff' }]
+    },
+    options: {
+      cutout: '68%',
+      plugins: { legend:{display:false}, tooltip:{callbacks:{label: ctx => ctx.label+': '+ctx.parsed}} }
+    }
+  }));
+}
+
+makeDonut('donutStatus', 'Instalação', DATA.status, ['#127A57','#C4780A','#5B6472']);
+makeDonut('donutPagamento', 'Pagamento', DATA.pagamento, ['#127A57','#C4780A']);
+makeDonut('donutConfirmacao', 'Confirmação', DATA.confirmacao, ['#127A57','#0E7C86','#5B6472']);
+
+// ---------- Vendas por dia ----------
+const dia = DATA.por_dia;
+charts.push(new Chart(document.getElementById('chartDia'), {
+  data: {
+    labels: dia.map(d => d.label),
+    datasets: [
+      {
+        type: 'bar',
+        label: 'Vendas',
+        data: dia.map(d => d.qtd),
+        backgroundColor: dia.map(d => d.label === 'Mês passado' ? '#C7CBD3' : '#E11731'),
+        borderRadius: 4,
+        barThickness: 20,
+        yAxisID: 'y',
+      },
+      {
+        type: 'line',
+        label: 'Receita',
+        data: dia.map(d => d.receita),
+        borderColor: '#0E1B2E',
+        backgroundColor: '#0E1B2E',
+        borderWidth: 2,
+        pointRadius: 3,
+        tension: 0.3,
+        yAxisID: 'y1',
+      }
+    ]
+  },
+  options: {
+    interaction: {mode:'index', intersect:false},
+    plugins: {
+      legend: {display:true, position:'top', align:'end', labels:{boxWidth:10, boxHeight:10}},
+      tooltip: {
+        callbacks: {
+          label: ctx => ctx.dataset.label === 'Receita' ? 'Receita: ' + fmtBRL(ctx.parsed.y) : 'Vendas: ' + ctx.parsed.y
+        }
+      }
+    },
+    scales: {
+      x: {grid:{display:false}},
+      y: {position:'left', grid:{color:'#EEF0F3'}, ticks:{precision:0}, title:{display:true, text:'Vendas', font:{size:10.5}}},
+      y1: {position:'right', grid:{display:false}, ticks:{callback:v=>'R$ '+(v/1000).toFixed(1)+'k'}, title:{display:true, text:'Receita', font:{size:10.5}}}
+    }
+  }
+}));
+
+}
+</script>
+
+</body>
+</html>
